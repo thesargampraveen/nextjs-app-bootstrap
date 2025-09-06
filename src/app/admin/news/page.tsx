@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface NewsArticle {
   id: string;
@@ -33,6 +36,17 @@ export default function NewsManagement() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [deleteAlert, setDeleteAlert] = useState<string | null>(null);
   const router = useRouter();
+const [editDialogOpen, setEditDialogOpen] = useState(false);
+const [editingArticle, setEditingArticle] = useState<NewsArticle | null>(null);
+const [editForm, setEditForm] = useState({
+  title: "",
+  summary: "",
+  content: "",
+  category: "",
+  imageUrl: "",
+  status: "published" as "published" | "draft"
+});
+
 
   const categories = ["Politics", "Technology", "Sports", "Entertainment", "Business", "Health"];
 
@@ -105,7 +119,38 @@ export default function NewsManagement() {
       setIsLoading(false);
     }, 1000);
   }, [router]);
+const handleEditClick = (article: NewsArticle) => {
+  setEditingArticle(article);
+  setEditForm({
+    title: article.title,
+    summary: article.summary,
+    content: article.content,
+    category: article.category,
+    imageUrl: article.imageUrl,
+    status: article.status
+  });
+  setEditDialogOpen(true);
+};
 
+// Add this function to handle saving the edited article
+const handleSaveEdit = () => {
+  if (!editingArticle) return;
+  
+  setNews(prev => prev.map(article => 
+    article.id === editingArticle.id 
+      ? {
+          ...article,
+          ...editForm,
+          updatedAt: new Date().toISOString()
+        }
+      : article
+  ));
+  
+  setEditDialogOpen(false);
+  setEditingArticle(null);
+  setDeleteAlert("Article updated successfully");
+  setTimeout(() => setDeleteAlert(null), 3000);
+};
   useEffect(() => {
     let filtered = news;
 
@@ -281,12 +326,13 @@ export default function NewsManagement() {
                         </div>
                         <div className="flex items-center space-x-2 ml-4">
                           <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => router.push(`/admin/news/edit/${article.id}`)}
-                          >
-                            Edit
-                          </Button>
+  variant="outline"
+  size="sm"
+  onClick={() => handleEditClick(article)}
+>
+  Edit
+</Button>
+
                           <Button
                             variant="destructive"
                             size="sm"
@@ -316,6 +362,109 @@ export default function NewsManagement() {
             </div>
           </CardContent>
         </Card>
+
+<Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+    <DialogHeader>
+      <DialogTitle>Edit Article</DialogTitle>
+    </DialogHeader>
+    <div className="space-y-4 py-4">
+      <div>
+        <Label htmlFor="title">Title</Label>
+        <Input
+          id="title"
+          value={editForm.title}
+          onChange={(e) => setEditForm(prev => ({ ...prev, title: e.target.value }))}
+          className="mt-1"
+        />
+      </div>
+      
+      <div>
+        <Label htmlFor="category">Category</Label>
+        <Select
+          value={editForm.category}
+          onValueChange={(value) => setEditForm(prev => ({ ...prev, category: value }))}
+        >
+          <SelectTrigger className="mt-1">
+            <SelectValue placeholder="Select category" />
+          </SelectTrigger>
+          <SelectContent>
+            {categories.map(category => (
+              <SelectItem key={category} value={category}>{category}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label htmlFor="status">Status</Label>
+        <Select
+          value={editForm.status}
+          onValueChange={(value: "published" | "draft") => setEditForm(prev => ({ ...prev, status: value }))}
+        >
+          <SelectTrigger className="mt-1">
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="published">Published</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label htmlFor="imageUrl">Image URL</Label>
+        <Input
+          id="imageUrl"
+          value={editForm.imageUrl}
+          onChange={(e) => setEditForm(prev => ({ ...prev, imageUrl: e.target.value }))}
+          className="mt-1"
+          placeholder="https://example.com/image.jpg"
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="summary">Summary</Label>
+        <Textarea
+          id="summary"
+          value={editForm.summary}
+          onChange={(e) => setEditForm(prev => ({ ...prev, summary: e.target.value }))}
+          className="mt-1"
+          rows={3}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="content">Content</Label>
+        <Textarea
+          id="content"
+          value={editForm.content}
+          onChange={(e) => setEditForm(prev => ({ ...prev, content: e.target.value }))}
+          className="mt-1"
+          rows={6}
+          placeholder="Full article content..."
+        />
+      </div>
+
+      <div className="flex justify-end space-x-2 pt-4">
+        <Button
+          variant="outline"
+          onClick={() => setEditDialogOpen(false)}
+        >
+          Cancel
+        </Button>
+        <Button
+          onClick={handleSaveEdit}
+          className="bg-slate-900 hover:bg-slate-800"
+        >
+          Save Changes
+        </Button>
+      </div>
+    </div>
+  </DialogContent>
+</Dialog>
+
+
       </main>
     </div>
   );
